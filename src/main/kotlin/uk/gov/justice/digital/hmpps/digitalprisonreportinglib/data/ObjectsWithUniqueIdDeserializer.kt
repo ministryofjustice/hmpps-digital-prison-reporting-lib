@@ -20,10 +20,16 @@ fun <T> Collection<T>.duplicateKeys(
   .filterValues { it > 1 }
   .keys
 
+// Ensure there's always at least one alphanumeric character in the id, along with any number of the permissible symbols
+const val urlValidIdRegex = "^[_.~-]*[0-9A-Za-z][0-9A-Za-z_.~-]*\$"
+// Always have at least one alphanumeric character, allow anything else except control characters (\n, \t etc)
+const val nonUrlValIdRegex = "^[^\\p{Cntrl}]*[0-9A-Za-z][^\\p{Cntrl}]*\$"
+
 abstract class ObjectsWithUniqueIdDeserializer<T>(
   private val singleObjectSerializer: KSerializer<T>,
   private val getId: (T) -> String,
   private val jsonPath: String,
+  private val regexString: String,
 ) : KSerializer<List<T>> {
 
   private val serializer: KSerializer<List<T>> by lazy { ListSerializer(singleObjectSerializer) }
@@ -32,7 +38,7 @@ abstract class ObjectsWithUniqueIdDeserializer<T>(
 
   override fun deserialize(decoder: Decoder): List<T> {
     val objects = serializer.deserialize(decoder)
-    val firstInvalidIdObject = objects.firstOrNull { !getId(it).matches("[0-9A-Za-z_-]+".toRegex()) }
+    val firstInvalidIdObject = objects.firstOrNull { !getId(it).matches(regexString.toRegex()) }
     if (firstInvalidIdObject != null) {
       throw SerializationException("ID \"${getId(firstInvalidIdObject)}\" contained invalid characters at $jsonPath[${objects.indexOf(firstInvalidIdObject)}]")
     }
@@ -56,6 +62,7 @@ class ProductDefinitionDatasetIdDeserializer :
     Dataset.serializer(),
     Dataset::id,
     "$.dataset",
+    nonUrlValIdRegex,
   )
 
 class ProductDefinitionDatasourceIdDeserializer :
@@ -63,6 +70,7 @@ class ProductDefinitionDatasourceIdDeserializer :
     Datasource.serializer(),
     Datasource::id,
     "$.datasource",
+    nonUrlValIdRegex,
   )
 
 class ProductDefinitionReportIdDeserializer :
@@ -70,6 +78,7 @@ class ProductDefinitionReportIdDeserializer :
     Report.serializer(),
     Report::id,
     "$.report",
+    urlValidIdRegex,
   )
 
 class ProductDefinitionDashboardIdDeserializer :
@@ -77,4 +86,5 @@ class ProductDefinitionDashboardIdDeserializer :
     Dashboard.serializer(),
     Dashboard::id,
     "$.dashboard",
+    urlValidIdRegex,
   )
