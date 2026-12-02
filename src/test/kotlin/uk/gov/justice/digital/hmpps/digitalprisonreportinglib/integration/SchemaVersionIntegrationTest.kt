@@ -41,7 +41,7 @@ class SchemaVersionIntegrationTest {
         .returnResult()
 
       assertThat(result.responseBody?.userMessage)
-        .isEqualTo("Validation failure: ID external~~~movements contained invalid characters")
+        .isEqualTo("Validation failure: ID external~~~movements contained invalid characters at $.id")
     }
   }
 
