@@ -11,6 +11,74 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.controller.model.R
 
 class SchemaVersionIntegrationTest {
 
+  class InvalidIdTest : IntegrationTestBase() {
+    companion object {
+      @JvmStatic
+      @DynamicPropertySource
+      fun registerProperties(
+        registry: DynamicPropertyRegistry,
+      ) {
+        registry.add("dpr.lib.definition.locations") {
+          "productDefinitionInvalidId.json"
+        }
+      }
+    }
+
+    @Test
+    fun `Getting definition fails due to invalid id`() {
+      val result = webTestClient.get()
+        .uri { uriBuilder: UriBuilder ->
+          uriBuilder
+            .path("/definitions/external~~~movements")
+            .queryParam("renderMethod", "HTML")
+            .build()
+        }
+        .headers(setAuthorisation(roles = listOf(authorisedRole)))
+        .exchange()
+        .expectStatus()
+        .isBadRequest
+        .expectBody(ErrorResponse::class.java)
+        .returnResult()
+
+      assertThat(result.responseBody?.userMessage)
+        .isEqualTo("Validation failure: ID external~~~movements contained invalid characters")
+    }
+  }
+
+  class DuplicateIdTest : IntegrationTestBase() {
+    companion object {
+      @JvmStatic
+      @DynamicPropertySource
+      fun registerProperties(
+        registry: DynamicPropertyRegistry,
+      ) {
+        registry.add("dpr.lib.definition.locations") {
+          "productDefinitionDuplicateIds.json"
+        }
+      }
+    }
+
+    @Test
+    fun `Getting definition fails due to duplicate ids`() {
+      val result = webTestClient.get()
+        .uri { uriBuilder: UriBuilder ->
+          uriBuilder
+            .path("/definitions/external-movements")
+            .queryParam("renderMethod", "HTML")
+            .build()
+        }
+        .headers(setAuthorisation(roles = listOf(authorisedRole)))
+        .exchange()
+        .expectStatus()
+        .isBadRequest
+        .expectBody(ErrorResponse::class.java)
+        .returnResult()
+
+      assertThat(result.responseBody?.userMessage)
+        .contains("Duplicate", "IDs", "datasource", "datamart")
+    }
+  }
+
   class KotlinxDeserialisationV110PositiveTest : IntegrationTestBase() {
 
     companion object {
