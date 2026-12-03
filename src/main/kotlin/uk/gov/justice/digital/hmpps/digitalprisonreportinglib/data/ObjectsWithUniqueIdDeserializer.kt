@@ -21,9 +21,10 @@ fun <T> Collection<T>.duplicateKeys(
   .keys
 
 // Ensure there's always at least one alphanumeric character in the id, along with any number of the permissible symbols
-const val urlValidIdRegex = "^[_.~-]*[0-9A-Za-z][0-9A-Za-z_.~-]*\$"
+const val URL_VALID_ID_REGEX = "^[_.~-]*[0-9A-Za-z][0-9A-Za-z_.~-]*\$"
+
 // Always have at least one alphanumeric character, allow anything else except control characters (\n, \t etc)
-const val nonUrlValIdRegex = "^[^\\p{Cntrl}]*[0-9A-Za-z][^\\p{Cntrl}]*\$"
+const val NON_URL_VALID_ID_REGEX = "^[^\\p{Cntrl}]*[0-9A-Za-z][^\\p{Cntrl}]*\$"
 
 abstract class ObjectsWithUniqueIdDeserializer<T>(
   private val singleObjectSerializer: KSerializer<T>,
@@ -62,7 +63,7 @@ class ProductDefinitionDatasetIdDeserializer :
     Dataset.serializer(),
     Dataset::id,
     "$.dataset",
-    nonUrlValIdRegex,
+    NON_URL_VALID_ID_REGEX,
   )
 
 class ProductDefinitionDatasourceIdDeserializer :
@@ -70,7 +71,7 @@ class ProductDefinitionDatasourceIdDeserializer :
     Datasource.serializer(),
     Datasource::id,
     "$.datasource",
-    nonUrlValIdRegex,
+    NON_URL_VALID_ID_REGEX,
   )
 
 class ProductDefinitionReportIdDeserializer :
@@ -78,7 +79,7 @@ class ProductDefinitionReportIdDeserializer :
     Report.serializer(),
     Report::id,
     "$.report",
-    urlValidIdRegex,
+    URL_VALID_ID_REGEX,
   )
 
 class ProductDefinitionDashboardIdDeserializer :
@@ -86,5 +87,5 @@ class ProductDefinitionDashboardIdDeserializer :
     Dashboard.serializer(),
     Dashboard::id,
     "$.dashboard",
-    urlValidIdRegex,
+    URL_VALID_ID_REGEX,
   )

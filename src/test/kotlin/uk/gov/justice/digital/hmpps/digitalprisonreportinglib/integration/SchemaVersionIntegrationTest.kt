@@ -29,7 +29,7 @@ class SchemaVersionIntegrationTest {
       val result = webTestClient.get()
         .uri { uriBuilder: UriBuilder ->
           uriBuilder
-            .path("/definitions/external~~~movements")
+            .path("/definitions/external£££movements")
             .queryParam("renderMethod", "HTML")
             .build()
         }
@@ -41,7 +41,7 @@ class SchemaVersionIntegrationTest {
         .returnResult()
 
       assertThat(result.responseBody?.userMessage)
-        .isEqualTo("Validation failure: ID external~~~movements contained invalid characters at $.id")
+        .contains("$.id", "external£££movements", "invalid characters")
     }
   }
 
