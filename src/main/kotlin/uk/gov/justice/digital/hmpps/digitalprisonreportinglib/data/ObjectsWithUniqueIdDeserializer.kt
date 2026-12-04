@@ -21,16 +21,16 @@ fun <T> Collection<T>.duplicateKeys(
   .keys
 
 // Ensure there's always at least one alphanumeric character in the id, along with any number of the permissible symbols
-const val URL_VALID_ID_REGEX = "^[_.~-]*[0-9A-Za-z][0-9A-Za-z_.~-]*\$"
+val URL_VALID_ID_REGEX = "^[_.~-]*[0-9A-Za-z][0-9A-Za-z_.~-]*\$".toRegex()
 
-// Always have at least one alphanumeric character, allow anything else except control characters (\n, \t etc)
-const val NON_URL_VALID_ID_REGEX = "^[^\\p{Cntrl}]*[0-9A-Za-z][^\\p{Cntrl}]*\$"
+// Always have at least one alphanumeric character, allow anything else except control characters (\n, \t, NUL etc) or whitespace characters
+val NON_URL_VALID_ID_REGEX = "^[^\\s\\p{Cntrl}]*[0-9A-Za-z][^\\s\\p{Cntrl}]*\$".toRegex()
 
 abstract class ObjectsWithUniqueIdDeserializer<T>(
   private val singleObjectSerializer: KSerializer<T>,
   private val getId: (T) -> String,
   private val jsonPath: String,
-  private val regexString: String,
+  private val regex: Regex,
 ) : KSerializer<List<T>> {
 
   private val serializer: KSerializer<List<T>> by lazy { ListSerializer(singleObjectSerializer) }
@@ -39,7 +39,7 @@ abstract class ObjectsWithUniqueIdDeserializer<T>(
 
   override fun deserialize(decoder: Decoder): List<T> {
     val objects = serializer.deserialize(decoder)
-    val firstInvalidIdObject = objects.firstOrNull { !getId(it).matches(regexString.toRegex()) }
+    val firstInvalidIdObject = objects.firstOrNull { !getId(it).matches(regex) }
     if (firstInvalidIdObject != null) {
       throw SerializationException("ID \"${getId(firstInvalidIdObject)}\" contained invalid characters at $jsonPath[${objects.indexOf(firstInvalidIdObject)}]")
     }
