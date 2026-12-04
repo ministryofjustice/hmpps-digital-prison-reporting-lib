@@ -4,7 +4,12 @@ import com.google.gson.annotations.SerializedName
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.common.model.DataDefinitionPath
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ProductDefinitionDashboardIdDeserializer
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ProductDefinitionDatasetIdDeserializer
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ProductDefinitionDatasourceIdDeserializer
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ProductDefinitionIdDeserializer
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ProductDefinitionParser.Companion.SCHEMA_VERSION_FIELD
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ProductDefinitionReportIdDeserializer
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.policyengine.Policy
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.policyengine.WithPolicy
 import kotlin.String
@@ -28,6 +33,7 @@ interface AnyProductDefinition : WithPolicy {
 
 @Serializable
 data class ProductDefinition(
+  @Serializable(with = ProductDefinitionIdDeserializer::class)
   override val id: String,
   override val name: String,
   override val description: String? = null,
@@ -38,10 +44,14 @@ data class ProductDefinition(
   override val metadata: MetaData,
   // path is deprecated - to be removed
   override var path: DataDefinitionPath? = DataDefinitionPath.ORPHANAGE,
+  @Serializable(with = ProductDefinitionDatasourceIdDeserializer::class)
   override val datasource: List<Datasource>,
+  @Serializable(with = ProductDefinitionDatasetIdDeserializer::class)
   override val dataset: List<Dataset>,
+  @Serializable(with = ProductDefinitionReportIdDeserializer::class)
   override val report: List<Report> = emptyList(),
   override val policy: List<Policy>,
+  @Serializable(with = ProductDefinitionDashboardIdDeserializer::class)
   override val dashboard: List<Dashboard>? = null,
 ) : AnyProductDefinition {
 
