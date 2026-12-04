@@ -24,7 +24,7 @@ class ProductDefinitionIdDeserializer : KSerializer<String> {
     if (stringElement.isBlank()) {
       throw SerializationException("ID was blank at $.id")
     }
-    if (!stringElement.matches(URL_VALID_ID_REGEX.toRegex())) {
+    if (!stringElement.matches(URL_VALID_ID_REGEX)) {
       throw SerializationException("ID $stringElement contained invalid characters at $.id")
     }
     return stringElement
