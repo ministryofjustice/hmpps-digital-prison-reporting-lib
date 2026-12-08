@@ -1,6 +1,6 @@
 Below you can find the changes included in each release.
 
-# 18.8.0
+# 18.9.0
 - Added make_internal_url formula for deep linking reports.
 
 # 18.8.0
