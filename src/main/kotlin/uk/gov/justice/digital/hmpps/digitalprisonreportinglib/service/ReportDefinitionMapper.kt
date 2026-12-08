@@ -27,7 +27,7 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.ReportM
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.SchemaField
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.SingleReportProductDefinition
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.Visible
-import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.FormulaEngine.Companion.MAKE_URL_FORMULA_PREFIX
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.FormulaEngine.Companion.isHtmlFormula
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.alert.AlertCategoryCacheService
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.estcodesandwings.EstablishmentCodesToWingsCacheService
 
@@ -276,7 +276,7 @@ class ReportDefinitionMapper(
   } ?: false
 
   private fun populateType(schemaField: SchemaField, reportField: ReportField): FieldType {
-    if (reportField.formula?.startsWith(MAKE_URL_FORMULA_PREFIX) == true) {
+    if (isHtmlFormula(reportField.formula)) {
       return FieldType.HTML
     }
 
