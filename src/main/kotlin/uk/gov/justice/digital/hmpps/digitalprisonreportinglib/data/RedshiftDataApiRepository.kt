@@ -39,7 +39,9 @@ class RedshiftDataApiRepository(
   @Value("\${dpr.lib.redshiftdataapi.secretarn:arn}") private val redshiftDataApiSecretArn: String,
   @Value("\${dpr.lib.redshiftdataapi.s3location:#{'dpr-working-development/reports'}}")
   private val s3location: String = "dpr-working-development/reports",
-) : AthenaAndRedshiftCommonRepository() {
+  @Value("\${dpr.lib.redshiftdataapi.externalschema:#{'reports'}}")
+  private val externalSchema: String = "reports",
+) : AthenaAndRedshiftCommonRepository(externalSchema) {
   override fun executeQueryAsync(
     filters: List<ConfiguredApiRepository.Filter>,
     sortColumn: String?,
@@ -63,7 +65,7 @@ class RedshiftDataApiRepository(
     val tableId = tableIdGenerator.generateNewExternalTableId()
     val generateSql = """
           /* QUERY_INFO|||$productDefinitionId|||$productDefinitionName|||${datasource.name}|||${datasource.database}|||${datasource.catalog}|||$reportOrDashboardId|||$reportOrDashboardName|||${executionContext.hasProbationDatasources}|||NORMAL|||END */
-          CREATE EXTERNAL TABLE reports.$tableId 
+          CREATE EXTERNAL TABLE $externalSchema.$tableId 
           STORED AS parquet 
           LOCATION 's3://$s3location/$tableId/' 
           AS ( 
@@ -156,7 +158,7 @@ class RedshiftDataApiRepository(
 
     val result = jdbcTemplate
       .queryForList(
-        "SELECT * FROM reports.$tableId $summarySortOrder;",
+        "SELECT * FROM $externalSchema.$tableId $summarySortOrder;",
         MapSqlParameterSource(),
       )
       .map {
@@ -174,12 +176,12 @@ class RedshiftDataApiRepository(
   ): Long {
     val whereClause = buildFiltersWhereClause(filters)
     return jdbcTemplate.queryForList(
-      "SELECT COUNT(1) as total FROM reports.$tableId WHERE $whereClause;",
+      "SELECT COUNT(1) as total FROM $externalSchema.$tableId WHERE $whereClause;",
       MapSqlParameterSource(),
     ).first().get("total") as Long
   }
 
   private fun checkAndBuildDatasetQuery(query: String, generatedTableId: String?): String = generatedTableId?.let { tableId ->
-    """WITH $DATASET_ AS (SELECT * FROM reports.$tableId)"""
+    """WITH $DATASET_ AS (SELECT * FROM $externalSchema.$tableId)"""
   } ?: buildDatasetQuery(query)
 }

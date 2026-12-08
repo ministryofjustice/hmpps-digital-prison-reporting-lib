@@ -19,7 +19,9 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.model.Prom
 import java.sql.ResultSet
 import java.util.Base64
 
-abstract class AthenaAndRedshiftCommonRepository : RepositoryHelper() {
+abstract class AthenaAndRedshiftCommonRepository(
+  private val externalSchema: String,
+) : RepositoryHelper() {
 
   companion object {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -82,7 +84,7 @@ abstract class AthenaAndRedshiftCommonRepository : RepositoryHelper() {
   ): List<Map<String, Any?>> {
     val stopwatch = StopWatch.createStarted()
     val whereClause = buildFiltersWhereClause(filters)
-    val query = "SELECT * FROM reports.$tableId WHERE $whereClause ${buildOrderByClause(sortColumn, sortedAsc) } LIMIT $pageSize OFFSET ($selectedPage - 1) * $pageSize;"
+    val query = "SELECT * FROM $externalSchema.$tableId WHERE $whereClause ${buildOrderByClause(sortColumn, sortedAsc) } LIMIT $pageSize OFFSET ($selectedPage - 1) * $pageSize;"
     log.debug("Query to get results: {}", query)
     val result = jdbcTemplate
       .queryForList(
@@ -109,7 +111,7 @@ abstract class AthenaAndRedshiftCommonRepository : RepositoryHelper() {
     val stopwatch = StopWatch.createStarted()
     val whereClause = buildFiltersWhereClause(filters)
     val paginationSql = pageSize?.let { "LIMIT $pageSize OFFSET ($selectedPage - 1) * $pageSize" } ?: if (selectedPage == 1L) "" else return emptyList()
-    val query = "SELECT * FROM reports.$tableId WHERE $whereClause ${buildOrderByClause(sortColumn, sortedAsc) } $paginationSql;"
+    val query = "SELECT * FROM $externalSchema.$tableId WHERE $whereClause ${buildOrderByClause(sortColumn, sortedAsc) } $paginationSql;"
     log.debug("Query to get results: {}", query)
     val result = jdbcTemplate
       .queryForList(
@@ -194,7 +196,7 @@ abstract class AthenaAndRedshiftCommonRepository : RepositoryHelper() {
 
     val query = """
     SELECT *
-    FROM reports.$tableId
+    FROM $externalSchema.$tableId
     WHERE $whereClause
     $orderByClause
     """.trimIndent()

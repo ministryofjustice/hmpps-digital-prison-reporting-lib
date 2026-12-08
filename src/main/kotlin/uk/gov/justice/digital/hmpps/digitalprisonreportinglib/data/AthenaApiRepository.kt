@@ -68,7 +68,9 @@ class AthenaApiRepository(
   val athenaWorkgroup: String,
   val identifiedHelper: IdentifiedHelper,
   val jdbcTemplate: JdbcTemplate? = null,
-) : AthenaAndRedshiftCommonRepository() {
+  @Value("\${dpr.lib.redshiftdataapi.externalschema:#{'reports'}}")
+  private val externalSchema: String = "reports",
+) : AthenaAndRedshiftCommonRepository(externalSchema) {
 
   companion object {
     val tableIdRegex = "\\$\\{table\\[(\\d+)]}".toRegex()
@@ -733,7 +735,7 @@ class AthenaApiRepository(
         DatasourceConnection.FEDERATED ->
           """
           /* QUERY_INFO|||$productDefinitionId|||$productDefinitionName|||${datasource.name}|||${datasource.database}|||${datasource.catalog}|||$reportOrDashboardId|||$reportOrDashboardName|||${executionContext.hasProbationDatasources}|||NORMAL|||END */
-          CREATE TABLE AwsDataCatalog.reports.$tableId 
+          CREATE TABLE AwsDataCatalog.$externalSchema.$tableId 
           WITH (
             format = 'PARQUET'
           ) 
@@ -747,7 +749,7 @@ class AthenaApiRepository(
         DatasourceConnection.AWS_DATA_CATALOG ->
           """
               /* QUERY_INFO|||$productDefinitionId|||$productDefinitionName|||${datasource.name}|||${datasource.database}|||${datasource.catalog}|||$reportOrDashboardId|||$reportOrDashboardName|||${executionContext.hasProbationDatasources}|||NORMAL|||END */
-                CREATE TABLE AwsDataCatalog.reports.$tableId
+                CREATE TABLE AwsDataCatalog.$externalSchema.$tableId
                 WITH (
                   format = 'PARQUET'
                 ) 

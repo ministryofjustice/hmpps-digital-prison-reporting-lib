@@ -40,6 +40,8 @@ class AsyncDataApiService(
   val s3ApiService: S3ApiService,
   val auditService: AuditService,
   @Value(URL_ENV_SUFFIX_ENV_VAR) env: String? = null,
+  @Value("\${dpr.lib.redshiftdataapi.externalschema:#{'reports'}}")
+  private val externalSchema: String = "reports",
 ) : CommonDataApiService(
   identifiedHelper = identifiedHelper,
   productDefinitionRepository = productDefinitionRepository,
@@ -372,7 +374,7 @@ class AsyncDataApiService(
       } catch (e: Exception) {
         // Log what the actual error is when trying to retrieve the result in each case i.e. redshift table missing or S3 data missing
         log.warn("Summary table {} has expired and cannot be retrieved", tableSummaryId, e)
-        throw TableExpiredException(tableSummaryId)
+        throw TableExpiredException(tableSummaryId, externalSchema)
       }
     }
   }
