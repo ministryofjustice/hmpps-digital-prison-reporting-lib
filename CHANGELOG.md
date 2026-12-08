@@ -3,9 +3,12 @@ Below you can find the changes included in each release.
 # 18.8.0
 - Added make_internal_url formula for deep linking reports.
 
+# 18.8.0
+- Add ID verification for root id plus dataset, datasource, report and dashboard ids to check for invalid IDs and repeated IDs
+
 # 18.7.2
 - Added boxplot to `DashboardVisualisationType`
-- 
+
 # 18.7.1
 - Added boxplot to `DashboardVisualisationTypeDefinition`
 
