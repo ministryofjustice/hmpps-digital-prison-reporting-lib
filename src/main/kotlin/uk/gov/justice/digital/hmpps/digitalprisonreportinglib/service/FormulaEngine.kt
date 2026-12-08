@@ -33,6 +33,7 @@ class FormulaEngine(
     const val UPPER_FORMULA_PREFIX = "upper("
     const val WORDCAP_FORMULA_PREFIX = "wordcap("
     const val PROPER_FORMULA_PREFIX = "proper("
+    const val MAKE_INTERNAL_URL_FORMULA_PREFIX = "make_internal_url("
   }
 
   fun applyFormulas(row: Map<String, Any?>): Map<String, Any?> = row.entries.associate { e ->
@@ -62,6 +63,7 @@ class FormulaEngine(
     formula.startsWith(UPPER_FORMULA_PREFIX) -> interpolateUpperFormula(formula, row)
     formula.startsWith(WORDCAP_FORMULA_PREFIX) -> interpolateWordcapFormula(formula, row)
     formula.startsWith(PROPER_FORMULA_PREFIX) -> interpolateProperFormula(formula, row)
+    formula.startsWith(MAKE_INTERNAL_URL_FORMULA_PREFIX) -> interpolateInternalUrlFormula(formula, row)
     else -> interpolateStandardFormula(formula, row)
   }
 
@@ -115,6 +117,10 @@ class FormulaEngine(
     val href = interpolateStandardFormula(hrefPlaceholder, row)
     val linkText = interpolateStandardFormula(linkTextPlaceholder, row)
     return """<a href='$href' class="govuk-link" ${if (newTab.uppercase() == "TRUE") "rel=\"noreferrer noopener\" target=\"_blank\"" else ""}>$linkText</a>"""
+  }
+
+  private fun interpolateInternalUrlFormula(formula: String, row: Map<String, Any?>): String {
+
   }
 
   private fun interpolateDefaultValueFormula(formula: String, row: Map<String, Any?>): String {

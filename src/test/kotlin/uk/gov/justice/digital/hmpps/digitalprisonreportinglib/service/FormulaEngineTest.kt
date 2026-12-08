@@ -885,6 +885,34 @@ class FormulaEngineTest {
     assertEquals(expectedRow, formulaEngine.applyFormulas(row))
   }
 
+  @Test
+  fun `Formula engine applies the make_internal_url formula when the formula exists only in dataset schema fields without params`() {
+    val makeInternalUrlFormula = "make_internal_url('report123','variant456','',\${name})"
+    val prisonNumber = "ABC123"
+    val name = "LastName6, F"
+    val row: Map<String, Any> = mapOf(
+      NAME to name,
+      PRISON_NUMBER to prisonNumber,
+      DESTINATION to "Manchester",
+      DESTINATION_CODE to "MNCH",
+    )
+    val schemaFields = listOf(
+      SchemaField(
+        name = "\$ref:prison_number",
+        type = ParameterType.String,
+        display = "Prison Number",
+        formula = makeInternalUrlFormula,
+      ),
+    )
+    val expectedRow: Map<String, Any> = mapOf(
+      NAME to "<a href=\'/dpr/request-report/report/report123/variant456/internal/xxxx/request\' >$name</a>",
+      DESTINATION to "Manchester",
+      DESTINATION_CODE to "MNCH",
+    )
+    val formulaEngine = FormulaEngine(datasetSchemaFields = schemaFields, env = "test")
+    assertEquals(expectedRow, formulaEngine.applyFormulas(row))
+  }
+
   private fun testFormatNumber(formula: String, input: Number, expectedOutput: String) {
     val formatNumFormula = "format_number(\${money}, '$formula')"
     val name = "LastName6, F"
