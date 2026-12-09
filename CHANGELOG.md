@@ -1,5 +1,8 @@
 Below you can find the changes included in each release.
 
+# 18.10.0
+- Made Redshift S3 external reports schema and Athena default AwsCatalog database names configurable. 
+- 
 # 18.9.0
 - Added make_internal_url formula for deep linking reports. 
 
