@@ -1,5 +1,8 @@
 Below you can find the changes included in each release.
 
+# 18.9.0
+- Made Redshift S3 external reports schema configurable. 
+
 # 18.8.0
 - Add ID verification for root id plus dataset, datasource, report and dashboard ids to check for invalid IDs and repeated IDs
 
