@@ -809,7 +809,7 @@ class ReportDefinitionMapperTest {
 
   @Test
   fun `getting single report with a field containing a make_internal_url formula generates HTML type for that field`() {
-    val report = createReport("make_internal_url('report123','variant456','filters.prisoner_number=\${prisoner_number}',\${full_name})")
+    val report = createReport("make_internal_url('https://reporting-\${env}.justice.gov.uk','report123','variant456','filters.prisoner_number=\${prisoner_number}',\${full_name})")
 
     val result = mapper.mapReport(fullSingleReportProductDefinition.copy(report = report), executionContext)
 

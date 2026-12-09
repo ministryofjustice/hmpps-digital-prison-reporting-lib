@@ -37,6 +37,7 @@ class FormulaEngine(
     const val PROPER_FORMULA_PREFIX = "proper("
     const val MAKE_INTERNAL_URL_FORMULA_PREFIX = "make_internal_url("
     private val PLACEHOLDER_REGEX = Regex("""\$\{([^}]+)\}""")
+    private val ENV_REGEX_FOR_PROD = Regex("""-\$\{env\}|\$\{env\}\.""")
     private val COMMA_OUTSIDE_QUOTES_REGEX = Regex(""",(?=(?:[^']*'[^']*')*[^']*$)""")
 
     fun isHtmlFormula(formula: String?): Boolean = formula != null &&
@@ -116,9 +117,7 @@ class FormulaEngine(
   private fun interpolatePlusSignConcat(s: String): String = s.split('+').joinToString("") { it.trim().trim('\'') }
 
   private fun interpolateUrlFormula(formula: String, row: Map<String, Any?>): String {
-    val envRegexForProd = Regex("""-\$\{env\}|\$\{env\}\.""")
-    val interpolatedEnv =
-      env?.let { formula.replace("\${env}", env) } ?: formula.replace(envRegexForProd, "")
+    val interpolatedEnv = interpolateEnv(formula)
     val (hrefPlaceholder, linkTextPlaceholder, newTab) = interpolatedEnv.substring(MAKE_URL_FORMULA_PREFIX.length, interpolatedEnv.indexOf(")"))
       .split(",")
     val href = interpolateStandardFormula(hrefPlaceholder, row)
@@ -126,20 +125,26 @@ class FormulaEngine(
     return """<a href='$href' class="govuk-link" ${if (newTab.uppercase() == "TRUE") "rel=\"noreferrer noopener\" target=\"_blank\"" else ""}>$linkText</a>"""
   }
 
-  // make_internal_url('reportId','variantId','filters.field1=${column1}&filters.field2=value',${linkText})
+  // The env is replaced with the URL_ENV_SUFFIX value. When it is not set (prod), "-${env}" and "${env}." are removed instead.
+  private fun interpolateEnv(template: String): String = env?.let { template.replace("\${env}", it) } ?: template.replace(ENV_REGEX_FOR_PROD, "")
+
+  // make_internal_url('https://host-${env}.justice.gov.uk','reportId','variantId','filters.field1=${column1}&filters.field2=value',${linkText})
   private fun interpolateInternalUrlFormula(formula: String, row: Map<String, Any?>): String {
     val arguments = formula.substring(MAKE_INTERNAL_URL_FORMULA_PREFIX.length, formula.lastIndexOf(")"))
       .split(COMMA_OUTSIDE_QUOTES_REGEX)
       .map { removeQuotes(it.trim()) }
-    require(arguments.size == 4) { "make_internal_url expects 4 arguments (reportId, variantId, params, linkText) but got ${arguments.size}: $formula" }
-    val (reportIdTemplate, variantIdTemplate, paramsTemplate, linkTextTemplate) = arguments
+    require(arguments.size == 5) { "make_internal_url expects 5 arguments (host, reportId, variantId, params, linkText) but got ${arguments.size}: $formula" }
+    val (hostTemplate, reportIdTemplate, variantIdTemplate, paramsTemplate, linkTextTemplate) = arguments
+
+    val host = interpolateEnv(hostTemplate).trimEnd('/')
 
     val reportId = urlEncode(replacePlaceholders(reportIdTemplate, row))
     val variantId = urlEncode(replacePlaceholders(variantIdTemplate, row))
     val queryString = buildQueryString(paramsTemplate, row)
     // Derived from the link target so that the same link always has the same ID, which the UI uses to find a previously requested report.
+    // The host is left out so the ID is the same in every environment.
     val internalRequestId = UUID.nameUUIDFromBytes("$reportId/$variantId$queryString".toByteArray())
-    val href = "/dpr/request-report/report/$reportId/$variantId/internal/$internalRequestId/request$queryString"
+    val href = "$host/dpr/request-report/report/$reportId/$variantId/internal/$internalRequestId/request$queryString"
     val linkText = HtmlUtils.htmlEscape(replacePlaceholders(linkTextTemplate, row))
     return """<a href='$href' class="govuk-link">$linkText</a>"""
   }
