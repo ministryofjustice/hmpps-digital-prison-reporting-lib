@@ -25,6 +25,8 @@ class FormulaEngineTest {
     private const val DESTINATION = "destination"
     private const val DESTINATION_CODE = "destination_code"
     private const val PRISON_NUMBER = "prison_number"
+    private const val HOST = "https://digital-prison-reporting-mi-\${env}.hmpps.service.justice.gov.uk"
+    private const val EXPECTED_HOST = "https://digital-prison-reporting-mi-dev.hmpps.service.justice.gov.uk"
   }
 
   @Test
@@ -884,6 +886,121 @@ class FormulaEngineTest {
     val formulaEngine = FormulaEngine(datasetSchemaFields = schemaFields, env = "test")
     assertEquals(expectedRow, formulaEngine.applyFormulas(row))
   }
+
+  @Test
+  fun `Formula engine applies the make_internal_url formula when the formula exists only in dataset schema fields without params`() {
+    val row = internalUrlRow()
+    val schemaFields = listOf(
+      SchemaField(
+        name = "\$ref:prison_number",
+        type = ParameterType.String,
+        display = "Prison Number",
+        formula = "make_internal_url('$HOST','report123','variant456','',\${name})",
+      ),
+    )
+    val formulaEngine = FormulaEngine(datasetSchemaFields = schemaFields, env = "dev")
+    val internalRequestId = UUID.nameUUIDFromBytes("report123/variant456".toByteArray())
+    val expectedRow = row + (PRISON_NUMBER to "<a href='$EXPECTED_HOST/dpr/request-report/report/report123/variant456/internal/$internalRequestId/request' class=\"govuk-link\">LastName6, F</a>")
+    assertEquals(expectedRow, formulaEngine.applyFormulas(row))
+  }
+
+  @Test
+  fun `make_internal_url appends multiple params to the end of the link`() {
+    val result = applyInternalUrl(
+      "make_internal_url('$HOST','report123','variant456','filters.prison_number=\${prison_number}&filters.destination=\${destination}&sortColumn=name&sortedAsc=true',\${name})",
+      internalUrlRow(),
+    )
+    val expectedParams = "?filters.prison_number=ABC123&filters.destination=Manchester&sortColumn=name&sortedAsc=true"
+    val internalRequestId = UUID.nameUUIDFromBytes("report123/variant456$expectedParams".toByteArray())
+    assertEquals(
+      "<a href='$EXPECTED_HOST/dpr/request-report/report/report123/variant456/internal/$internalRequestId/request$expectedParams' class=\"govuk-link\">LastName6, F</a>",
+      result,
+    )
+  }
+
+  @Test
+  fun `make_internal_url adds url encoded params from the row and from literals`() {
+    val result = applyInternalUrl(
+      "make_internal_url('$HOST','report123', 'variant456', 'filters.name=\${name}&filters.destination=\${destination}&filters.codes=A,B', \${prison_number})",
+      internalUrlRow(destination = "A&B=C + (D)"),
+    )
+    assertThat(result).contains("/request?filters.name=LastName6%2C%20F&filters.destination=A%26B%3DC%20%2B%20%28D%29&filters.codes=A%2CB' ")
+    assertThat(result).endsWith(">ABC123</a>")
+  }
+
+  @Test
+  fun `make_internal_url generates the same internal request ID for the same target and a different one otherwise`() {
+    val formula = "make_internal_url('$HOST','report123','variant456','filters.destination=\${destination}',\${name})"
+    fun requestId(formula: String, destination: String) = applyInternalUrl(formula, internalUrlRow(destination = destination))
+      .substringAfter("/internal/").substringBefore("/request")
+
+    val id = requestId(formula, "Leeds")
+    assertThat(requestId(formula, "Leeds")).isEqualTo(id)
+    assertThat(requestId(formula, "Manchester")).isNotEqualTo(id)
+    assertThat(requestId(formula.replace("variant456", "variant789"), "Leeds")).isNotEqualTo(id)
+  }
+
+  @Test
+  fun `make_internal_url escapes HTML in the link text`() {
+    val result = applyInternalUrl("make_internal_url('$HOST','report123','variant456','',\${destination})", internalUrlRow(destination = "<b>x</b>"))
+    assertThat(result).endsWith(">&lt;b&gt;x&lt;/b&gt;</a>")
+  }
+
+  @Test
+  fun `make_internal_url returns the original value in CSV mode`() {
+    val row = internalUrlRow()
+    val reportFields = listOf(internalUrlField("make_internal_url('$HOST','report123','variant456','',\${name})"))
+    assertEquals(row, FormulaEngine(reportFields = reportFields, executionMode = CSV_EXPORT).applyFormulas(row))
+  }
+
+  @Test
+  fun `make_internal_url fails when an argument is missing`() {
+    assertThrows<IllegalArgumentException> {
+      applyInternalUrl("make_internal_url('$HOST','report123','variant456',\${name})", internalUrlRow())
+    }
+    assertThrows<IllegalArgumentException> {
+      applyInternalUrl("make_internal_url('report123','variant456','',\${name})", internalUrlRow())
+    }
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    "https://digital-prison-reporting-mi-\${env}.hmpps.service.justice.gov.uk, dev, https://digital-prison-reporting-mi-dev.hmpps.service.justice.gov.uk",
+    "https://digital-prison-reporting-mi-\${env}.hmpps.service.justice.gov.uk, , https://digital-prison-reporting-mi.hmpps.service.justice.gov.uk",
+    "https://\${env}.reporting.hmpps.service.justice.gov.uk, preprod, https://preprod.reporting.hmpps.service.justice.gov.uk",
+    "https://\${env}.reporting.hmpps.service.justice.gov.uk, , https://reporting.hmpps.service.justice.gov.uk",
+    "https://reporting.hmpps.service.justice.gov.uk/, dev, https://reporting.hmpps.service.justice.gov.uk",
+  )
+  fun `make_internal_url replaces the env in the host the same way as make_url`(host: String, env: String?, expectedHost: String) {
+    val reportFields = listOf(internalUrlField("make_internal_url('$host','report123','variant456','',\${name})"))
+    val result = FormulaEngine(reportFields = reportFields, env = env).applyFormulas(internalUrlRow())[PRISON_NUMBER] as String
+    assertThat(result).startsWith("<a href='$expectedHost/dpr/request-report/report/report123/variant456/internal/")
+  }
+
+  @Test
+  fun `make_internal_url generates the same internal request ID in every environment`() {
+    fun requestId(env: String?) = FormulaEngine(reportFields = listOf(internalUrlField("make_internal_url('$HOST','report123','variant456','',\${name})")), env = env)
+      .applyFormulas(internalUrlRow())[PRISON_NUMBER].toString()
+      .substringAfter("/internal/").substringBefore("/request")
+
+    assertThat(requestId("dev")).isEqualTo(requestId(null))
+  }
+
+  private fun internalUrlRow(destination: String = "Manchester"): Map<String, Any?> = mapOf(
+    NAME to "LastName6, F",
+    PRISON_NUMBER to "ABC123",
+    DESTINATION to destination,
+    DESTINATION_CODE to "MNCH",
+  )
+
+  private fun internalUrlField(formula: String) = ReportField(
+    name = "\$ref:$PRISON_NUMBER",
+    display = "Prison Number",
+    visible = Visible.TRUE,
+    formula = formula,
+  )
+
+  private fun applyInternalUrl(formula: String, row: Map<String, Any?>): String = FormulaEngine(reportFields = listOf(internalUrlField(formula)), env = "dev").applyFormulas(row)[PRISON_NUMBER] as String
 
   private fun testFormatNumber(formula: String, input: Number, expectedOutput: String) {
     val formatNumFormula = "format_number(\${money}, '$formula')"

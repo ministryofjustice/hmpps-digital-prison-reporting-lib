@@ -30,7 +30,7 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.FilterT
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.Identified.Companion.REF_PREFIX
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.MetaData
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.SchemaField
-import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.FormulaEngine.Companion.MAKE_URL_FORMULA_PREFIX
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.FormulaEngine.Companion.isHtmlFormula
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.alert.AlertCategoryCacheService
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.estcodesandwings.EstablishmentCodesToWingsCacheService
 
@@ -194,7 +194,7 @@ class DashboardDefinitionMapper(
   }
 
   private fun populateType(schemaField: SchemaField): FieldType {
-    if (schemaField.formula?.startsWith(MAKE_URL_FORMULA_PREFIX) == true) {
+    if (isHtmlFormula(schemaField.formula)) {
       return FieldType.HTML
     }
     return convertParameterTypeToFieldType(schemaField.type)
