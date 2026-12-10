@@ -138,6 +138,7 @@ class RedshiftDataApiRepositoryTest {
     whenever(productDefinition.report.name).thenReturn(reportName)
     whenever(dataset.query).thenReturn(listOf(query))
     whenever(dataset.query.first().query).thenReturn(REPOSITORY_TEST_QUERY)
+    whenever(redshiftClientFactory.createRedshiftClient(any())).thenReturn(redshiftDataClient)
   }
 
   @Test
