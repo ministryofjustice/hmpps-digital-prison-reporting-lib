@@ -12,7 +12,7 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionC
 @Component
 @ConditionalOnBean(StsAssumeRoleCredentialsProvider::class)
 class RedshiftClientFactory(
-  private val properties: AwsProperties
+  private val properties: AwsProperties,
 ) {
 
   fun createRedshiftClient(executionContext: ExecutionContext): RedshiftDataClient {

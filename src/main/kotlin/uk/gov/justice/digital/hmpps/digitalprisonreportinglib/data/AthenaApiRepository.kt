@@ -80,7 +80,7 @@ class AthenaApiRepository(
     datasource: Datasource,
     tableId: String,
     query: String,
-    executionContext: ExecutionContext
+    executionContext: ExecutionContext,
   ): StatementExecutionResponse = executeQueryAsync(datasource, tableId, query)
 
   override fun executeQueryAsync(

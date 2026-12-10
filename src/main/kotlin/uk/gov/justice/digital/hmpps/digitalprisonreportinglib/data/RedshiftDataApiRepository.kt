@@ -91,15 +91,13 @@ class RedshiftDataApiRepository(
     datasource: Datasource,
     tableId: String,
     query: String,
-  ): StatementExecutionResponse {
-    throw UnsupportedOperationException("executeQueryAsync without executionContext is not supported for RedshiftDataApiRepository")
-  }
+  ): StatementExecutionResponse = throw UnsupportedOperationException("executeQueryAsync without executionContext is not supported for RedshiftDataApiRepository")
 
   override fun executeQueryAsync(
     datasource: Datasource,
     tableId: String,
     query: String,
-    executionContext: ExecutionContext
+    executionContext: ExecutionContext,
   ): StatementExecutionResponse {
     val statementRequest = ExecuteStatementRequest.builder()
       .clusterIdentifier(redshiftDataApiClusterId)
@@ -108,7 +106,9 @@ class RedshiftDataApiRepository(
       .sql(query)
       .build()
     log.debug("Full async query: {}", query)
-    val redshiftClient = try { redshiftClientFactory.createRedshiftClient(executionContext) } catch (e: Throwable) {
+    val redshiftClient = try {
+      redshiftClientFactory.createRedshiftClient(executionContext)
+    } catch (e: Throwable) {
       log.error("Error creating dynamic redshift client for RedshiftDataApiRepository", e)
       redshiftDataClient
     }
