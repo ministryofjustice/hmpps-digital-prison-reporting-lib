@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.redshiftdata.model.DescribeStatementReque
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementRequest
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementResponse
 import software.amazon.awssdk.services.redshiftdata.model.ResourceNotFoundException
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.RedshiftClientFactory
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionContext
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ConfiguredApiRepository.Filter
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.Dataset
@@ -34,6 +35,7 @@ class RedshiftDataApiRepository(
   private val tableIdGenerator: TableIdGenerator,
   private val identifiedHelper: IdentifiedHelper,
   private val redShiftSummaryTableHelper: RedShiftSummaryTableHelper,
+  private val redshiftClientFactory: RedshiftClientFactory,
   @Value("\${dpr.lib.redshiftdataapi.database:db}") private val redshiftDataApiDb: String,
   @Value("\${dpr.lib.redshiftdataapi.clusterid:clusterId}") private val redshiftDataApiClusterId: String,
   @Value("\${dpr.lib.redshiftdataapi.secretarn:arn}") private val redshiftDataApiSecretArn: String,
@@ -82,13 +84,22 @@ class RedshiftDataApiRepository(
           ${buildSummaryQueries(tableId, reportSummaries, allDatasets, executionContext)}
     """.trimIndent()
 
-    return executeQueryAsync(datasource, tableId, generateSql)
+    return executeQueryAsync(datasource, tableId, generateSql, executionContext)
   }
 
   override fun executeQueryAsync(
     datasource: Datasource,
     tableId: String,
     query: String,
+  ): StatementExecutionResponse {
+    throw UnsupportedOperationException("executeQueryAsync without executionContext is not supported for RedshiftDataApiRepository")
+  }
+
+  override fun executeQueryAsync(
+    datasource: Datasource,
+    tableId: String,
+    query: String,
+    executionContext: ExecutionContext
   ): StatementExecutionResponse {
     val statementRequest = ExecuteStatementRequest.builder()
       .clusterIdentifier(redshiftDataApiClusterId)
@@ -97,7 +108,11 @@ class RedshiftDataApiRepository(
       .sql(query)
       .build()
     log.debug("Full async query: {}", query)
-    val response: ExecuteStatementResponse = redshiftDataClient.executeStatement(statementRequest)
+    val redshiftClient = try { redshiftClientFactory.createRedshiftClient(executionContext) } catch (e: Throwable) {
+      log.error("Error creating dynamic redshift client for RedshiftDataApiRepository", e)
+      redshiftDataClient
+    }
+    val response: ExecuteStatementResponse = redshiftClient.executeStatement(statementRequest)
     log.debug("Execution ID: {}", response.id())
     log.debug("External table ID: {}", tableId)
     return StatementExecutionResponse(tableId, response.id())
