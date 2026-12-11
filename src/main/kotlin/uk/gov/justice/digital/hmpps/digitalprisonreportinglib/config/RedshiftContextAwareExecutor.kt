@@ -14,7 +14,7 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionC
 @ConditionalOnBean(StsAssumeRoleCredentialsProvider::class)
 class RedshiftContextAwareExecutor(
   private val properties: AwsProperties,
-  val redshiftDataClient: RedshiftDataClient,
+  private val redshiftDataClient: RedshiftDataClient,
 ) {
   companion object {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -23,36 +23,40 @@ class RedshiftContextAwareExecutor(
   private val stsClient = StsClient.builder().region(properties.getRegion()).build()
 
   fun <T> executeWithContext(executionContext: ExecutionContext, clientWork: (RedshiftDataClient) -> T): T {
-    val clientCreationResult = runCatching {
+    val provider = try {
       val roleRequest: AssumeRoleRequest = AssumeRoleRequest.builder()
         .roleArn(properties.getStsRoleArn())
         .roleSessionName(properties.sts.roleSessionName)
         .durationSeconds(properties.sts.tokenRefreshDurationSec)
         .tags(Tag.builder().key("userUuid").value(executionContext.userInfo.uuid).build())
         .build()
-      val provider = StsAssumeRoleCredentialsProvider
+      StsAssumeRoleCredentialsProvider
         .builder()
         .stsClient(stsClient)
         .refreshRequest(roleRequest)
-        .asyncCredentialUpdateEnabled(true)
         .build()
-      val client = RedshiftDataClient.builder()
+    } catch (exception: RuntimeException) {
+      return logErrorAndExecuteWithDefaultClient(exception, clientWork)
+    }
+
+    val ephemeralRedshiftClient = try {
+      RedshiftDataClient.builder()
         .region(properties.getRegion())
         .credentialsProvider(provider)
         .build()
-      Pair(provider, client)
+    } catch (exception: RuntimeException) {
+      provider.close()
+      return logErrorAndExecuteWithDefaultClient(exception, clientWork)
     }
-
-    if (clientCreationResult.isFailure) {
-      log.error("Error creating dynamic redshift client", clientCreationResult.exceptionOrNull())
-      return clientWork(redshiftDataClient)
-    }
-
-    val (provider, client) = clientCreationResult.getOrNull()!!
     return provider.use {
-      client.use { c ->
+      ephemeralRedshiftClient.use { c ->
         clientWork(c)
       }
     }
+  }
+
+  private fun <T> logErrorAndExecuteWithDefaultClient(exception: RuntimeException, clientWork: (RedshiftDataClient) -> T): T {
+    log.error("Error creating dynamic redshift client", exception)
+    return clientWork(redshiftDataClient)
   }
 }

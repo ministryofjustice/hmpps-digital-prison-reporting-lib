@@ -1,8 +1,5 @@
 Below you can find the changes included in each release.
 
-# 18.11.0
-- Make redshiftClient dynamic only inside RedshiftDataApiRepository to attempt to propagate tags along with the assumed role 
-
 # 18.10.0
 - Made Redshift S3 external reports schema and Athena default AwsCatalog database names configurable. 
 
