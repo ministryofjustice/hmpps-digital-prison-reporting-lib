@@ -58,6 +58,13 @@ abstract class AthenaAndRedshiftCommonRepository(
     query: String,
   ): StatementExecutionResponse
 
+  abstract fun executeQueryAsync(
+    datasource: Datasource,
+    tableId: String,
+    query: String,
+    executionContext: ExecutionContext,
+  ): StatementExecutionResponse
+
   override fun buildCondition(filter: ConfiguredApiRepository.Filter): String {
     val lowerCaseField = "lower(${filter.field})"
     return when (filter.type) {

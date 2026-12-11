@@ -6,15 +6,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Service
-import software.amazon.awssdk.services.athena.AthenaClient
 import software.amazon.awssdk.services.redshiftdata.RedshiftDataClient
 import software.amazon.awssdk.services.redshiftdata.model.CancelStatementRequest
 import software.amazon.awssdk.services.redshiftdata.model.DescribeStatementRequest
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementRequest
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementResponse
 import software.amazon.awssdk.services.redshiftdata.model.ResourceNotFoundException
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.RedshiftContextAwareExecutor
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionContext
-import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ConfiguredApiRepository.Filter
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.Dataset
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.Datasource
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.MultiphaseQuery
@@ -28,12 +27,13 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.TableIdGen
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.model.Prompt
 
 @Service
-@ConditionalOnBean(AthenaClient::class)
+@ConditionalOnBean(RedshiftDataClient::class)
 class RedshiftDataApiRepository(
   val redshiftDataClient: RedshiftDataClient,
   private val tableIdGenerator: TableIdGenerator,
   private val identifiedHelper: IdentifiedHelper,
   private val redShiftSummaryTableHelper: RedShiftSummaryTableHelper,
+  private val redshiftContextAwareExecutor: RedshiftContextAwareExecutor,
   @Value("\${dpr.lib.redshiftdataapi.database:db}") private val redshiftDataApiDb: String,
   @Value("\${dpr.lib.redshiftdataapi.clusterid:clusterId}") private val redshiftDataApiClusterId: String,
   @Value("\${dpr.lib.redshiftdataapi.secretarn:arn}") private val redshiftDataApiSecretArn: String,
@@ -82,13 +82,20 @@ class RedshiftDataApiRepository(
           ${buildSummaryQueries(tableId, reportSummaries, allDatasets, executionContext)}
     """.trimIndent()
 
-    return executeQueryAsync(datasource, tableId, generateSql)
+    return executeQueryAsync(datasource, tableId, generateSql, executionContext)
   }
 
   override fun executeQueryAsync(
     datasource: Datasource,
     tableId: String,
     query: String,
+  ): StatementExecutionResponse = throw UnsupportedOperationException("executeQueryAsync without executionContext is not supported for RedshiftDataApiRepository")
+
+  override fun executeQueryAsync(
+    datasource: Datasource,
+    tableId: String,
+    query: String,
+    executionContext: ExecutionContext,
   ): StatementExecutionResponse {
     val statementRequest = ExecuteStatementRequest.builder()
       .clusterIdentifier(redshiftDataApiClusterId)
@@ -97,10 +104,16 @@ class RedshiftDataApiRepository(
       .sql(query)
       .build()
     log.debug("Full async query: {}", query)
-    val response: ExecuteStatementResponse = redshiftDataClient.executeStatement(statementRequest)
+
+    val response: ExecuteStatementResponse = redshiftContextAwareExecutor.executeWithContext(executionContext) {
+      it.executeStatement(statementRequest)
+    }
+
     log.debug("Execution ID: {}", response.id())
     log.debug("External table ID: {}", tableId)
-    return StatementExecutionResponse(tableId, response.id())
+    val statementResponse = StatementExecutionResponse(tableId, response.id())
+    // If we don't use this as a check, we'll close the singleton redshiftDataClient
+    return statementResponse
   }
 
   override fun getStatementStatus(statementId: String): StatementExecutionStatus {

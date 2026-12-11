@@ -77,6 +77,13 @@ class AthenaApiRepository(
   }
 
   override fun executeQueryAsync(
+    datasource: Datasource,
+    tableId: String,
+    query: String,
+    executionContext: ExecutionContext,
+  ): StatementExecutionResponse = executeQueryAsync(datasource, tableId, query)
+
+  override fun executeQueryAsync(
     filters: List<ConfiguredApiRepository.Filter>,
     sortColumn: String?,
     sortedAsc: Boolean,

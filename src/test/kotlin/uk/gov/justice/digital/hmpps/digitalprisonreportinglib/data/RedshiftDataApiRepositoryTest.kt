@@ -21,6 +21,7 @@ import software.amazon.awssdk.services.redshiftdata.model.DescribeStatementReque
 import software.amazon.awssdk.services.redshiftdata.model.DescribeStatementResponse
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementRequest
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementResponse
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.RedshiftContextAwareExecutor
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.DataProductReportableInformation
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionContext
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ConfiguredApiRepository.Filter
@@ -94,6 +95,7 @@ class RedshiftDataApiRepositoryTest {
   private val report = mock<Report>()
   private val identifiedHelper = IdentifiedHelper()
   private val redShiftSummaryTableHelper = mock<RedShiftSummaryTableHelper>()
+  private val redshiftContextAwareExecutor = mock<RedshiftContextAwareExecutor>()
   private val query = mock<MultiphaseQuery>()
   private val testUsername = "aUser"
   private val testCaseload = "aCaseload"
@@ -136,6 +138,15 @@ class RedshiftDataApiRepositoryTest {
     whenever(productDefinition.report.name).thenReturn(reportName)
     whenever(dataset.query).thenReturn(listOf(query))
     whenever(dataset.query.first().query).thenReturn(REPOSITORY_TEST_QUERY)
+    whenever(
+      redshiftContextAwareExecutor.executeWithContext(
+        eq(executionContext),
+        any<(RedshiftDataClient) -> ExecuteStatementResponse>(),
+      ),
+    ).thenAnswer {
+      it.getArgument<(RedshiftDataClient) -> Any>(1)
+        .invoke(redshiftDataClient)
+    }
   }
 
   @Test
@@ -145,6 +156,7 @@ class RedshiftDataApiRepositoryTest {
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -211,6 +223,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -286,6 +299,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -330,6 +344,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -374,6 +389,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -438,6 +454,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -498,6 +515,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -562,6 +580,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -611,6 +630,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -649,6 +669,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -688,6 +709,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -721,6 +743,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -752,6 +775,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -784,6 +808,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -824,6 +849,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -850,6 +876,7 @@ SELECT *
       mock(),
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -881,6 +908,7 @@ SELECT *
       mock(),
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -911,6 +939,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -934,6 +963,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
@@ -957,6 +987,7 @@ SELECT *
       tableIdGenerator,
       identifiedHelper,
       redShiftSummaryTableHelper,
+      redshiftContextAwareExecutor,
       REDSHIFT_DATA_API_DB,
       REDSHIFT_DATA_API_CLUSTER_ID,
       REDSHIFT_DATA_API_SECRET_ARN,
