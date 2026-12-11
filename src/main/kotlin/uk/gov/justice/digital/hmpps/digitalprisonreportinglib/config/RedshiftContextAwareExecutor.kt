@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config
 
+import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.services.redshiftdata.RedshiftDataClient
@@ -11,12 +12,17 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionC
 
 @Component
 @ConditionalOnBean(StsAssumeRoleCredentialsProvider::class)
-class RedshiftClientFactory(
+class RedshiftContextAwareExecutor(
   private val properties: AwsProperties,
+  val redshiftDataClient: RedshiftDataClient,
 ) {
+  companion object {
+    private val log = LoggerFactory.getLogger(this::class.java)
+  }
+
   private val stsClient = StsClient.builder().region(properties.getRegion()).build()
 
-  fun createRedshiftClient(executionContext: ExecutionContext): RedshiftDataClient {
+  fun <T> executeWithContext(executionContext: ExecutionContext, clientWork: (RedshiftDataClient) -> T): T {
     val roleRequest: AssumeRoleRequest = AssumeRoleRequest.builder()
       .roleArn(properties.getStsRoleArn())
       .roleSessionName(properties.sts.roleSessionName)
@@ -31,10 +37,19 @@ class RedshiftClientFactory(
       .build()
 
     return provider.use {
-      RedshiftDataClient.builder()
-        .region(properties.getRegion())
-        .credentialsProvider(it)
-        .build()
+      val clientCreationResult = runCatching {
+        RedshiftDataClient.builder()
+          .region(properties.getRegion())
+          .credentialsProvider(it)
+          .build()
+      }
+      if (clientCreationResult.isFailure) {
+        log.error("Error creating dynamic redshift client", clientCreationResult.exceptionOrNull())
+        return@use clientWork(redshiftDataClient)
+      }
+      clientCreationResult.getOrNull()!!.use { client ->
+        clientWork(client)
+      }
     }
   }
 }

@@ -12,9 +12,8 @@ import software.amazon.awssdk.services.redshiftdata.model.DescribeStatementReque
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementRequest
 import software.amazon.awssdk.services.redshiftdata.model.ExecuteStatementResponse
 import software.amazon.awssdk.services.redshiftdata.model.ResourceNotFoundException
-import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.RedshiftClientFactory
+import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.RedshiftContextAwareExecutor
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionContext
-import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.ConfiguredApiRepository.Filter
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.Dataset
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.Datasource
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.data.model.MultiphaseQuery
@@ -34,7 +33,7 @@ class RedshiftDataApiRepository(
   private val tableIdGenerator: TableIdGenerator,
   private val identifiedHelper: IdentifiedHelper,
   private val redShiftSummaryTableHelper: RedShiftSummaryTableHelper,
-  private val redshiftClientFactory: RedshiftClientFactory,
+  private val redshiftContextAwareExecutor: RedshiftContextAwareExecutor,
   @Value("\${dpr.lib.redshiftdataapi.database:db}") private val redshiftDataApiDb: String,
   @Value("\${dpr.lib.redshiftdataapi.clusterid:clusterId}") private val redshiftDataApiClusterId: String,
   @Value("\${dpr.lib.redshiftdataapi.secretarn:arn}") private val redshiftDataApiSecretArn: String,
@@ -105,24 +104,15 @@ class RedshiftDataApiRepository(
       .sql(query)
       .build()
     log.debug("Full async query: {}", query)
-    var usingTemporaryClient = false
-    val redshiftClient = try {
-      val client = redshiftClientFactory.createRedshiftClient(executionContext)
-      usingTemporaryClient = true
-      client
-    } catch (e: Throwable) {
-      log.error("Error creating dynamic redshift client for RedshiftDataApiRepository", e)
-      redshiftDataClient
+
+    val response: ExecuteStatementResponse = redshiftContextAwareExecutor.executeWithContext(executionContext) {
+      it.executeStatement(statementRequest)
     }
-    val response: ExecuteStatementResponse = redshiftClient.executeStatement(statementRequest)
 
     log.debug("Execution ID: {}", response.id())
     log.debug("External table ID: {}", tableId)
     val statementResponse = StatementExecutionResponse(tableId, response.id())
     // If we don't use this as a check, we'll close the singleton redshiftDataClient
-    if (usingTemporaryClient) {
-      redshiftDataClient.close()
-    }
     return statementResponse
   }
 
