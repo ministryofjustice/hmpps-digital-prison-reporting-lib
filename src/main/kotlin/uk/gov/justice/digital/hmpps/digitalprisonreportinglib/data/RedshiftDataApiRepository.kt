@@ -6,7 +6,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Service
-import software.amazon.awssdk.services.athena.AthenaClient
 import software.amazon.awssdk.services.redshiftdata.RedshiftDataClient
 import software.amazon.awssdk.services.redshiftdata.model.CancelStatementRequest
 import software.amazon.awssdk.services.redshiftdata.model.DescribeStatementRequest
@@ -29,7 +28,7 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.TableIdGen
 import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.service.model.Prompt
 
 @Service
-@ConditionalOnBean(AthenaClient::class)
+@ConditionalOnBean(RedshiftDataClient::class)
 class RedshiftDataApiRepository(
   val redshiftDataClient: RedshiftDataClient,
   private val tableIdGenerator: TableIdGenerator,
@@ -106,16 +105,25 @@ class RedshiftDataApiRepository(
       .sql(query)
       .build()
     log.debug("Full async query: {}", query)
+    var usingTemporaryClient = false
     val redshiftClient = try {
-      redshiftClientFactory.createRedshiftClient(executionContext)
+      val client = redshiftClientFactory.createRedshiftClient(executionContext)
+      usingTemporaryClient = true
+      client
     } catch (e: Throwable) {
       log.error("Error creating dynamic redshift client for RedshiftDataApiRepository", e)
       redshiftDataClient
     }
     val response: ExecuteStatementResponse = redshiftClient.executeStatement(statementRequest)
+
     log.debug("Execution ID: {}", response.id())
     log.debug("External table ID: {}", tableId)
-    return StatementExecutionResponse(tableId, response.id())
+    val statementResponse = StatementExecutionResponse(tableId, response.id())
+    // If we don't use this as a check, we'll close the singleton redshiftDataClient
+    if (usingTemporaryClient) {
+      redshiftDataClient.close()
+    }
+    return statementResponse
   }
 
   override fun getStatementStatus(statementId: String): StatementExecutionStatus {

@@ -14,11 +14,9 @@ import uk.gov.justice.digital.hmpps.digitalprisonreportinglib.context.ExecutionC
 class RedshiftClientFactory(
   private val properties: AwsProperties,
 ) {
+  private val stsClient = StsClient.builder().region(properties.getRegion()).build()
 
   fun createRedshiftClient(executionContext: ExecutionContext): RedshiftDataClient {
-    val stsClient: StsClient = StsClient.builder()
-      .region(properties.getRegion())
-      .build()
     val roleRequest: AssumeRoleRequest = AssumeRoleRequest.builder()
       .roleArn(properties.getStsRoleArn())
       .roleSessionName(properties.sts.roleSessionName)
@@ -32,9 +30,11 @@ class RedshiftClientFactory(
       .asyncCredentialUpdateEnabled(true)
       .build()
 
-    return RedshiftDataClient.builder()
-      .region(properties.getRegion())
-      .credentialsProvider(provider)
-      .build()
+    return provider.use {
+      RedshiftDataClient.builder()
+        .region(properties.getRegion())
+        .credentialsProvider(it)
+        .build()
+    }
   }
 }
