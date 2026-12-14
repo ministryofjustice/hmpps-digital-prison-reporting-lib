@@ -43,9 +43,9 @@ jobs:
           TYPE="${{ inputs.versionType }}"
           if [[ "$TYPE" == "alpha" ]]; then
             CURRENT_VERSION_AND_ALPHAS=$(curl -s --request GET https://repo1.maven.org/maven2/uk/gov/justice/service/hmpps/hmpps-digital-prison-reporting-lib/maven-metadata.xml | grep -oP '(?<=<version>)[^<]+' | grep -v -e '2024-02-27' -e '2024-02-28' | grep "$CURRENT_VERSION")
-            # remove the last line as it will always be the non-alpha current version, then get the last
-            ALPHAS=$(echo "$CURRENT_VERSION_AND_ALPHAS" | head -n -1)
-            CURRENT_VERSION=$(echo "$ALPHAS" | tail -n 1)
+            # Remove the final (non-alpha) version and select the latest alpha
+            ALPHAS=$(echo "$CURRENT_VERSION_AND_ALPHAS" | head -n -1 | tail -n 1)
+            CURRENT_VERSION="${ALPHAS:-$CURRENT_VERSION}"
           fi
           echo "Current version: $CURRENT_VERSION"
           echo "current_version=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
