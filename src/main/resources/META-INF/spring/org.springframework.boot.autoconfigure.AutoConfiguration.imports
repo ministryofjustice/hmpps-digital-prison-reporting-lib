@@ -51,3 +51,4 @@ uk.gov.justice.digital.hmpps.digitalprisonreportinglib.subscription.UserSubscrip
 uk.gov.justice.digital.hmpps.digitalprisonreportinglib.auditing.AuditService
 uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.AuditConfig
 uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.DefinitionKotlinxConfig
+uk.gov.justice.digital.hmpps.digitalprisonreportinglib.config.RedshiftContextAwareExecutor
