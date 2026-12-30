@@ -1,5 +1,8 @@
 Below you can find the changes included in each release.
 
+# 18.11.0
+- Upgrade to kotlin 2.5.0, hmpps spring lib 3.1.0, and other minor lib updates
+
 # 18.10.0
 - Made Redshift S3 external reports schema and Athena default AwsCatalog database names configurable. 
 
